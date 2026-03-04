@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OuraSync — Your Health Data, Beautifully in Notion</title>
+  <style>
+    :root {
+      --bg: #080b12;
+      --surface: #0f1420;
+      --surface2: #141926;
+      --border: rgba(255,255,255,0.07);
+      --accent: #7c6dfa;
+      --accent2: #f5a623;
+      --text: #e8eaf0;
+      --muted: #6b7280;
+      --radius: 16px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 40px;
+      backdrop-filter: blur(20px);
+      background: rgba(8,11,18,0.7);
+      border-bottom: 1px solid var(--border);
+      transition: background .3s;
+    }
+    .nav-logo {
+      font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #fff 40%, #7c6dfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .nav-links { display: flex; gap: 32px; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.9rem; transition: color .2s; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      background: var(--accent); color: #fff; border: none;
+      padding: 10px 22px; border-radius: 100px; font-size: 0.875rem;
+      font-weight: 600; cursor: pointer; transition: opacity .2s, transform .2s;
+    }
+    .nav-cta:hover { opacity: 0.85; transform: translateY(-1px); }
+
+    /* ── HERO ── */
+    #hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center;
+      padding: 120px 24px 80px;
+      position: relative; overflow: hidden;
+    }
+
+    .bg-orb {
+      position: absolute; border-radius: 50%;
+      filter: blur(100px); pointer-events: none;
+    }
+    .bg-orb-1 {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(124,109,250,0.2) 0%, transparent 70%);
+      top: -100px; left: -150px;
+      animation: drift1 12s ease-in-out infinite alternate;
+    }
+    .bg-orb-2 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(245,166,35,0.15) 0%, transparent 70%);
+      bottom: -50px; right: -100px;
+      animation: drift2 15s ease-in-out infinite alternate;
+    }
+    @keyframes drift1 { from { transform: translate(0,0); } to { transform: translate(60px,40px); } }
+    @keyframes drift2 { from { transform: translate(0,0); } to { transform: translate(-50px,-30px); } }
+
+    .grid-bg {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black, transparent);
+      -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black, transparent);
+    }
+
+    /* ── FLOATING LOGOS ── */
+    .logos-stage {
+      position: relative; width: 300px; height: 160px;
+      margin-bottom: 56px;
+    }
+    .logo-float {
+      position: absolute;
+      filter: drop-shadow(0 20px 40px rgba(0,0,0,0.5));
+    }
+    .oura-logo {
+      width: 120px; height: 120px;
+      left: 0; top: 50%; transform: translateY(-50%);
+      animation: floatA 5s ease-in-out infinite;
+    }
+    .notion-logo {
+      width: 96px; height: 96px;
+      right: 0; top: 50%; transform: translateY(-50%);
+      animation: floatB 5s ease-in-out infinite;
+    }
+    @keyframes floatA {
+      0%,100% { transform: translateY(calc(-50% + 0px)) rotate(0deg); }
+      50%      { transform: translateY(calc(-50% - 14px)) rotate(3deg); }
+    }
+    @keyframes floatB {
+      0%,100% { transform: translateY(calc(-50% + 0px)) rotate(0deg); }
+      50%      { transform: translateY(calc(-50% - 14px)) rotate(-3deg); }
+    }
+
+    .connector {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      width: 64px; height: 2px;
+    }
+    .connector-line {
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, rgba(124,109,250,0.7), rgba(245,166,35,0.7));
+      border-radius: 2px;
+    }
+    .connector-dot {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #fff; box-shadow: 0 0 12px rgba(255,255,255,0.8);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+      50%      { transform: translate(-50%,-50%) scale(1.5); opacity: 0.5; }
+    }
+
+    .hero-eyebrow {
+      font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--accent); margin-bottom: 20px;
+      opacity: 0; transform: translateY(16px);
+      animation: fadeUp 0.8s ease forwards 0.2s;
+    }
+    h1 {
+      font-size: clamp(2.4rem, 6vw, 4.2rem);
+      font-weight: 800; line-height: 1.08; letter-spacing: -0.03em;
+      max-width: 760px; margin-bottom: 24px;
+      opacity: 0; transform: translateY(16px);
+      animation: fadeUp 0.8s ease forwards 0.4s;
+    }
+    h1 .grad {
+      background: linear-gradient(135deg, #7c6dfa 0%, #a855f7 50%, #f5a623 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      font-size: 1.1rem; color: var(--muted); max-width: 520px; line-height: 1.7;
+      margin-bottom: 40px;
+      opacity: 0; transform: translateY(16px);
+      animation: fadeUp 0.8s ease forwards 0.6s;
+    }
+    .hero-actions {
+      display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
+      opacity: 0; transform: translateY(16px);
+      animation: fadeUp 0.8s ease forwards 0.8s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #7c6dfa, #a855f7);
+      color: #fff; border: none; padding: 15px 34px; border-radius: 100px;
+      font-size: 1rem; font-weight: 700; cursor: pointer;
+      transition: transform .2s, box-shadow .2s;
+      box-shadow: 0 0 40px rgba(124,109,250,0.4);
+      text-decoration: none; display: inline-block;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 60px rgba(124,109,250,0.6); }
+    .btn-ghost {
+      background: transparent; color: var(--text);
+      border: 1px solid var(--border); padding: 15px 34px; border-radius: 100px;
+      font-size: 1rem; font-weight: 600; cursor: pointer;
+      transition: border-color .2s, transform .2s;
+      text-decoration: none; display: inline-block;
+    }
+    .btn-ghost:hover { border-color: rgba(255,255,255,0.3); transform: translateY(-2px); }
+    .hero-note {
+      margin-top: 20px; font-size: 0.8rem; color: var(--muted);
+      opacity: 0; animation: fadeUp 0.8s ease forwards 1s;
+    }
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── TICKER ── */
+    .ticker-wrap {
+      overflow: hidden;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface); padding: 14px 0;
+    }
+    .ticker { display: flex; gap: 56px; width: max-content; animation: ticker 30s linear infinite; }
+    .ticker-item {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.82rem; color: var(--muted); white-space: nowrap;
+    }
+    .tdot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+    @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* ── SECTIONS ── */
+    section { padding: 100px 24px; }
+    .section-label {
+      text-align: center; font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 14px;
+    }
+    h2 {
+      text-align: center;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 800; letter-spacing: -0.03em; margin-bottom: 16px;
+    }
+    .section-sub {
+      text-align: center; color: var(--muted); font-size: 1.05rem; line-height: 1.7;
+      max-width: 520px; margin: 0 auto 64px;
+    }
+
+    /* ── HOW IT WORKS ── */
+    .flow {
+      display: flex; align-items: center; justify-content: center;
+      flex-wrap: wrap; max-width: 900px; margin: 0 auto;
+    }
+    .flow-step {
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; padding: 32px 28px; flex: 1; min-width: 190px;
+    }
+    .flow-icon {
+      width: 76px; height: 76px; border-radius: 22px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 22px; font-size: 2rem;
+    }
+    .fi-oura { background: linear-gradient(135deg, #1a1a2e, #2d2b55); border: 1px solid rgba(124,109,250,0.3); }
+    .fi-sync { background: rgba(124,109,250,0.08); border: 1px solid rgba(124,109,250,0.2); }
+    .fi-notion { background: #fff; border-radius: 18px; }
+    .flow-step h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+    .flow-step p { font-size: 0.875rem; color: var(--muted); line-height: 1.6; }
+    .flow-arrow { font-size: 1.4rem; color: var(--muted); opacity: 0.35; padding: 0 4px; }
+
+    /* ── FEATURES ── */
+    #features { background: var(--surface); }
+    .features-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px; max-width: 1000px; margin: 0 auto;
+    }
+    .feature-card {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 28px;
+      transition: transform .3s, border-color .3s, box-shadow .3s;
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(124,109,250,0.3);
+      box-shadow: 0 12px 40px rgba(124,109,250,0.1);
+    }
+    .feature-icon {
+      width: 46px; height: 46px; border-radius: 13px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; margin-bottom: 16px;
+      background: linear-gradient(135deg, rgba(124,109,250,0.18), rgba(168,85,247,0.08));
+      border: 1px solid rgba(124,109,250,0.18);
+    }
+    .feature-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 9px; }
+    .feature-card p { font-size: 0.875rem; color: var(--muted); line-height: 1.65; }
+
+    /* ── DATA PREVIEW ── */
+    .data-preview {
+      max-width: 860px; margin: 0 auto;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; overflow: hidden;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.4);
+    }
+    .dp-header {
+      background: var(--surface2); padding: 14px 20px;
+      display: flex; align-items: center; gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .dp-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dp-dot:nth-child(1) { background: #ff5f57; }
+    .dp-dot:nth-child(2) { background: #febc2e; }
+    .dp-dot:nth-child(3) { background: #28c840; }
+    .dp-title { margin-left: 8px; font-size: 0.8rem; color: var(--muted); flex: 1; text-align: center; }
+    .dp-table { width: 100%; border-collapse: collapse; }
+    .dp-table th {
+      text-align: left; font-size: 0.72rem; font-weight: 600;
+      color: var(--muted); padding: 13px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.02); letter-spacing: 0.05em;
+    }
+    .dp-table td {
+      padding: 13px 20px; font-size: 0.875rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .dp-table tr:last-child td { border-bottom: none; }
+    .dp-table tr:hover td { background: rgba(255,255,255,0.025); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 100px;
+      font-size: 0.72rem; font-weight: 600;
+    }
+    .badge-green { background: rgba(34,197,94,0.12); color: #4ade80; }
+    .badge-yellow { background: rgba(245,166,35,0.12); color: #fbbf24; }
+    .badge-blue { background: rgba(124,109,250,0.12); color: #a78bfa; }
+    .score-bar { display: flex; align-items: center; gap: 10px; }
+    .bar-bg { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.07); }
+    .bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg,#7c6dfa,#a855f7); }
+
+    /* ── PRICING ── */
+    #pricing { background: var(--surface); }
+    .pricing-card {
+      max-width: 440px; margin: 0 auto;
+      background: linear-gradient(145deg, #0f1420, #141926);
+      border: 1px solid rgba(124,109,250,0.35);
+      border-radius: 24px; padding: 48px 44px;
+      text-align: center;
+      box-shadow: 0 0 80px rgba(124,109,250,0.1), inset 0 1px 0 rgba(255,255,255,0.07);
+      position: relative; overflow: hidden;
+    }
+    .pricing-card::before {
+      content: ''; position: absolute;
+      top: -80px; left: 50%; transform: translateX(-50%);
+      width: 240px; height: 240px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(124,109,250,0.2), transparent 70%);
+      pointer-events: none;
+    }
+    .pricing-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #7c6dfa, #a855f7);
+      color: #fff; font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 5px 16px; border-radius: 100px; margin-bottom: 28px;
+    }
+    .pricing-price {
+      font-size: 4rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; margin-bottom: 4px;
+    }
+    .pricing-price sup { font-size: 1.5rem; vertical-align: top; margin-top: 12px; font-weight: 700; }
+    .pricing-period { color: var(--muted); font-size: 0.9rem; margin-bottom: 32px; }
+    .pricing-divider { height: 1px; background: var(--border); margin: 32px 0; }
+    .pricing-features { text-align: left; list-style: none; display: flex; flex-direction: column; gap: 15px; margin-bottom: 36px; }
+    .pricing-features li { display: flex; align-items: center; gap: 13px; font-size: 0.9rem; }
+    .pf-check {
+      width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(124,109,250,0.2), rgba(168,85,247,0.15));
+      border: 1px solid rgba(124,109,250,0.4);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem;
+    }
+    .pricing-card .btn-primary { width: 100%; text-align: center; padding: 16px; margin-bottom: 14px; font-size: 1rem; }
+    .pricing-fine { font-size: 0.78rem; color: var(--muted); }
+
+    /* ── FAQ ── */
+    .faq-list { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+    .faq-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+    }
+    .faq-q {
+      padding: 20px 24px; display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; font-weight: 600; font-size: 0.95rem;
+      transition: color .2s; user-select: none;
+    }
+    .faq-q:hover { color: var(--accent); }
+    .faq-arrow { transition: transform .3s; font-size: 0.7rem; color: var(--muted); }
+    .faq-item.open .faq-arrow { transform: rotate(180deg); }
+    .faq-a {
+      max-height: 0; overflow: hidden;
+      transition: max-height .4s ease, padding .3s;
+      padding: 0 24px; color: var(--muted); font-size: 0.9rem; line-height: 1.75;
+    }
+    .faq-item.open .faq-a { max-height: 300px; padding: 0 24px 22px; }
+
+    /* ── CTA ── */
+    #cta {
+      text-align: center; padding: 120px 24px;
+      background: linear-gradient(180deg, var(--bg), #080510);
+      position: relative; overflow: hidden;
+    }
+    #cta::before {
+      content: ''; position: absolute;
+      width: 600px; height: 400px; border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(124,109,250,0.14), transparent 70%);
+      top: 50%; left: 50%; transform: translate(-50%,-50%);
+      pointer-events: none;
+    }
+    #cta h2 { max-width: 600px; margin: 0 auto 18px; }
+    #cta p { color: var(--muted); max-width: 440px; margin: 0 auto 40px; line-height: 1.7; font-size: 1.05rem; }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border); padding: 36px 40px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 16px;
+    }
+    footer p { font-size: 0.8rem; color: var(--muted); }
+    .footer-links { display: flex; gap: 24px; }
+    .footer-links a { font-size: 0.8rem; color: var(--muted); text-decoration: none; transition: color .2s; }
+    .footer-links a:hover { color: var(--text); }
+
+    /* ── SCROLL REVEAL ── */
+    .reveal {
+      opacity: 0; transform: translateY(28px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 640px) {
+      nav { padding: 16px 20px; }
+      .nav-links { display: none; }
+      .flow { flex-direction: column; }
+      .flow-arrow { transform: rotate(90deg); }
+      footer { flex-direction: column; text-align: center; }
+      .pricing-card { padding: 32px 24px; }
+      .dp-table th:nth-child(n+4), .dp-table td:nth-child(n+4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="navbar">
+  <div class="nav-logo">OuraSync</div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#data">Preview</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#faq">FAQ</a>
+  </div>
+  <button class="nav-cta" onclick="document.getElementById('pricing').scrollIntoView({behavior:'smooth'})">
+    Get Started — $49.99/yr
+  </button>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="grid-bg"></div>
+  <div class="bg-orb bg-orb-1"></div>
+  <div class="bg-orb bg-orb-2"></div>
+
+  <div class="logos-stage" id="logosStage">
+    <!-- Oura Ring -->
+    <svg class="logo-float oura-logo" id="ouraLogo" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#c4b5fd"/>
+          <stop offset="40%" stop-color="#7c6dfa"/>
+          <stop offset="100%" stop-color="#4f46e5"/>
+        </linearGradient>
+        <linearGradient id="ringShine" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="rgba(255,255,255,0.4)"/>
+          <stop offset="60%" stop-color="rgba(255,255,255,0)"/>
+        </linearGradient>
+        <filter id="glowRing" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="4" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <!-- Ring shadow -->
+      <ellipse cx="60" cy="108" rx="38" ry="6" fill="rgba(124,109,250,0.2)" filter="url(#glowRing)"/>
+      <!-- Main ring body -->
+      <circle cx="60" cy="56" r="46" fill="none" stroke="url(#ringGrad)" stroke-width="15" filter="url(#glowRing)"/>
+      <!-- Shine overlay -->
+      <circle cx="60" cy="56" r="46" fill="none" stroke="url(#ringShine)" stroke-width="8"/>
+      <!-- Sensor bump bottom -->
+      <ellipse cx="60" cy="99" rx="11" ry="4.5" fill="#4f46e5" opacity="0.8"/>
+      <!-- Pulsing LED -->
+      <circle cx="60" cy="99" r="3.5" fill="#c4b5fd">
+        <animate attributeName="opacity" values="1;0.2;1" dur="2.2s" repeatCount="indefinite"/>
+        <animate attributeName="r" values="3.5;5;3.5" dur="2.2s" repeatCount="indefinite"/>
+      </circle>
+      <!-- Inner ring highlight (3D depth) -->
+      <circle cx="60" cy="56" r="35" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="2"/>
+    </svg>
+
+    <!-- Arrow connector -->
+    <div class="connector">
+      <div class="connector-line"></div>
+      <div class="connector-dot"></div>
+    </div>
+
+    <!-- Notion Logo -->
+    <svg class="logo-float notion-logo" id="notionLogo" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="notionShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <rect x="4" y="4" width="88" height="88" rx="18" fill="white" filter="url(#notionShadow)"/>
+      <!-- Page shape -->
+      <path d="M20 16 C20 14 21.5 13 23.5 13 L58 13 C60 13 62 14 63.5 15.5 L76 28 C77.5 29.5 78 31.5 78 33.5 L78 80 C78 82 76.5 83 74.5 83 L23.5 83 C21.5 83 20 82 20 80 Z" fill="#1a1a1a"/>
+      <!-- Folded corner -->
+      <path d="M58 13 L58 30 L75 30 Z" fill="rgba(255,255,255,0.12)"/>
+      <path d="M58 13 L75 30 L63.5 15.5 Z" fill="rgba(255,255,255,0.06)"/>
+      <!-- N letterform -->
+      <text x="30" y="62" font-family="-apple-system, Georgia, serif" font-size="30" font-weight="900" fill="white" letter-spacing="-1">N</text>
+      <!-- Content lines -->
+      <rect x="29" y="66" width="36" height="2.5" rx="1.25" fill="rgba(255,255,255,0.2)"/>
+      <rect x="29" y="72" width="24" height="2.5" rx="1.25" fill="rgba(255,255,255,0.12)"/>
+    </svg>
+  </div>
+
+  <p class="hero-eyebrow">Oura Ring × Notion Integration</p>
+  <h1>Your health data,<br /><span class="grad">beautifully organized</span><br />in Notion</h1>
+  <p class="hero-sub">Connect your Oura Ring to Notion in seconds. Every sleep score, HRV reading, and recovery metric — automatically synced to your personal dashboard every day.</p>
+  <div class="hero-actions">
+    <a href="#pricing" class="btn-primary">Start Syncing — $49.99/yr</a>
+    <a href="#data" class="btn-ghost">See live preview →</a>
+  </div>
+  <p class="hero-note">No credit card required to try &nbsp;·&nbsp; Cancel anytime &nbsp;·&nbsp; Setup in under 2 minutes</p>
+</section>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <div class="ticker-item"><span class="tdot"></span>Sleep Score</div>
+    <div class="ticker-item"><span class="tdot"></span>HRV</div>
+    <div class="ticker-item"><span class="tdot"></span>Resting Heart Rate</div>
+    <div class="ticker-item"><span class="tdot"></span>Recovery Score</div>
+    <div class="ticker-item"><span class="tdot"></span>Activity Score</div>
+    <div class="ticker-item"><span class="tdot"></span>Body Temperature</div>
+    <div class="ticker-item"><span class="tdot"></span>Respiratory Rate</div>
+    <div class="ticker-item"><span class="tdot"></span>SpO₂</div>
+    <div class="ticker-item"><span class="tdot"></span>Total Sleep</div>
+    <div class="ticker-item"><span class="tdot"></span>Deep Sleep</div>
+    <div class="ticker-item"><span class="tdot"></span>REM Sleep</div>
+    <div class="ticker-item"><span class="tdot"></span>Steps</div>
+    <div class="ticker-item"><span class="tdot"></span>Active Calories</div>
+    <div class="ticker-item"><span class="tdot"></span>Sleep Latency</div>
+    <!-- dup for seamless loop -->
+    <div class="ticker-item"><span class="tdot"></span>Sleep Score</div>
+    <div class="ticker-item"><span class="tdot"></span>HRV</div>
+    <div class="ticker-item"><span class="tdot"></span>Resting Heart Rate</div>
+    <div class="ticker-item"><span class="tdot"></span>Recovery Score</div>
+    <div class="ticker-item"><span class="tdot"></span>Activity Score</div>
+    <div class="ticker-item"><span class="tdot"></span>Body Temperature</div>
+    <div class="ticker-item"><span class="tdot"></span>Respiratory Rate</div>
+    <div class="ticker-item"><span class="tdot"></span>SpO₂</div>
+    <div class="ticker-item"><span class="tdot"></span>Total Sleep</div>
+    <div class="ticker-item"><span class="tdot"></span>Deep Sleep</div>
+    <div class="ticker-item"><span class="tdot"></span>REM Sleep</div>
+    <div class="ticker-item"><span class="tdot"></span>Steps</div>
+    <div class="ticker-item"><span class="tdot"></span>Active Calories</div>
+    <div class="ticker-item"><span class="tdot"></span>Sleep Latency</div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <p class="section-label reveal">How it works</p>
+  <h2 class="reveal">Three steps. Zero friction.</h2>
+  <p class="section-sub reveal">No APIs to configure. No code to write. Just connect and let OuraSync handle everything.</p>
+
+  <div class="flow reveal">
+    <div class="flow-step">
+      <div class="flow-icon fi-oura">
+        <svg width="44" height="44" viewBox="0 0 44 44">
+          <defs>
+            <linearGradient id="fg2" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#c4b5fd"/>
+              <stop offset="100%" stop-color="#7c6dfa"/>
+            </linearGradient>
+          </defs>
+          <circle cx="22" cy="22" r="16" fill="none" stroke="url(#fg2)" stroke-width="5.5"/>
+        </svg>
+      </div>
+      <h3>1. Connect Oura</h3>
+      <p>Sign in with your Oura account. We request read-only access — your data stays yours.</p>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">
+      <div class="flow-icon fi-sync" style="font-size:1.8rem">⚡</div>
+      <h3>2. Automatic Sync</h3>
+      <p>OuraSync fetches data daily and maps every metric into a structured Notion schema.</p>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">
+      <div class="flow-icon fi-notion">
+        <svg width="42" height="42" viewBox="0 0 42 42">
+          <rect width="42" height="42" rx="9" fill="#1a1a1a"/>
+          <text x="8" y="29" font-family="-apple-system,Georgia,serif" font-size="22" font-weight="900" fill="white">N</text>
+        </svg>
+      </div>
+      <h3>3. Explore Notion</h3>
+      <p>Your health database is ready. Build dashboards, track trends, and spot patterns.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <p class="section-label reveal">Features</p>
+  <h2 class="reveal">Everything you need to own your health data</h2>
+  <p class="section-sub reveal">Every metric, every day. Beautifully structured and ready to explore.</p>
+
+  <div class="features-grid">
+    <div class="feature-card reveal">
+      <div class="feature-icon">😴</div>
+      <h3>Full Sleep Analysis</h3>
+      <p>Total sleep, deep sleep, REM, light sleep, latency, efficiency — every stage captured nightly.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">❤️</div>
+      <h3>HRV & Heart Rate</h3>
+      <p>Track Heart Rate Variability and resting heart rate trends over weeks and months in Notion.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">🔋</div>
+      <h3>Recovery Score</h3>
+      <p>Know how ready you are each day. Correlate your score with lifestyle habits in your own workspace.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">🌡️</div>
+      <h3>Body Temperature</h3>
+      <p>Nightly temperature deviations logged automatically — great for detecting illness or tracking cycles.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">🏃</div>
+      <h3>Activity & Steps</h3>
+      <p>Steps, active calories, equivalent walking distance, and your daily activity score — all synced.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">🔄</div>
+      <h3>Daily Auto-Sync</h3>
+      <p>Set it and forget it. Your Notion database updates automatically every morning.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">📊</div>
+      <h3>Ready-Made Views</h3>
+      <p>Calendar, table, and gallery views pre-configured. Filter by score, sort by date, spot trends instantly.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">🔒</div>
+      <h3>Your Data, Your Workspace</h3>
+      <p>Data lives in your own Notion account. We never store your health information on our servers.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">💨</div>
+      <h3>SpO₂ & Respiratory Rate</h3>
+      <p>Blood oxygen saturation and breathing rate captured nightly for a complete health picture.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DATA PREVIEW -->
+<section id="data">
+  <p class="section-label reveal">Live preview</p>
+  <h2 class="reveal">What your Notion database looks like</h2>
+  <p class="section-sub reveal">A structured, filterable, beautiful health log — updated every single day.</p>
+
+  <div class="data-preview reveal">
+    <div class="dp-header">
+      <div class="dp-dot"></div>
+      <div class="dp-dot"></div>
+      <div class="dp-dot"></div>
+      <div class="dp-title">Health Dashboard — My Oura Data</div>
+    </div>
+    <table class="dp-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Sleep Score</th>
+          <th>Recovery</th>
+          <th>HRV</th>
+          <th>Resting HR</th>
+          <th>Deep Sleep</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Mar 4, 2026</td>
+          <td>
+            <div class="score-bar">
+              <div class="bar-bg"><div class="bar-fill" style="width:88%"></div></div>
+              <span>88</span>
+            </div>
+          </td>
+          <td><span class="badge badge-green">● 91</span></td>
+          <td>62 ms</td>
+          <td>52 bpm</td>
+          <td>1h 48m</td>
+          <td><span class="badge badge-green">● Synced</span></td>
+        </tr>
+        <tr>
+          <td>Mar 3, 2026</td>
+          <td>
+            <div class="score-bar">
+              <div class="bar-bg"><div class="bar-fill" style="width:74%"></div></div>
+              <span>74</span>
+            </div>
+          </td>
+          <td><span class="badge badge-yellow">● 68</span></td>
+          <td>47 ms</td>
+          <td>58 bpm</td>
+          <td>1h 12m</td>
+          <td><span class="badge badge-green">● Synced</span></td>
+        </tr>
+        <tr>
+          <td>Mar 2, 2026</td>
+          <td>
+            <div class="score-bar">
+              <div class="bar-bg"><div class="bar-fill" style="width:92%"></div></div>
+              <span>92</span>
+            </div>
+          </td>
+          <td><span class="badge badge-green">● 95</span></td>
+          <td>71 ms</td>
+          <td>49 bpm</td>
+          <td>2h 04m</td>
+          <td><span class="badge badge-green">● Synced</span></td>
+        </tr>
+        <tr>
+          <td>Mar 1, 2026</td>
+          <td>
+            <div class="score-bar">
+              <div class="bar-bg"><div class="bar-fill" style="width:81%"></div></div>
+              <span>81</span>
+            </div>
+          </td>
+          <td><span class="badge badge-blue">● 79</span></td>
+          <td>55 ms</td>
+          <td>54 bpm</td>
+          <td>1h 33m</td>
+          <td><span class="badge badge-green">● Synced</span></td>
+        </tr>
+        <tr>
+          <td>Feb 28, 2026</td>
+          <td>
+            <div class="score-bar">
+              <div class="bar-bg"><div class="bar-fill" style="width:68%"></div></div>
+              <span>68</span>
+            </div>
+          </td>
+          <td><span class="badge badge-yellow">● 72</span></td>
+          <td>43 ms</td>
+          <td>61 bpm</td>
+          <td>58m</td>
+          <td><span class="badge badge-green">● Synced</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <p class="section-label reveal">Pricing</p>
+  <h2 class="reveal">Simple, transparent pricing</h2>
+  <p class="section-sub reveal">One plan. Everything included. No hidden fees, no upsells.</p>
+
+  <div class="pricing-card reveal">
+    <div class="pricing-badge">Annual Plan</div>
+    <div class="pricing-price"><sup>$</sup>49.99</div>
+    <div class="pricing-period">per year &nbsp;·&nbsp; less than $4.17/month</div>
+
+    <div class="pricing-divider"></div>
+
+    <ul class="pricing-features">
+      <li><div class="pf-check">✓</div> All Oura metrics synced daily</li>
+      <li><div class="pf-check">✓</div> Full historical data import (up to 2 years)</li>
+      <li><div class="pf-check">✓</div> Pre-built Notion dashboard template</li>
+      <li><div class="pf-check">✓</div> Sleep, Recovery, Activity, HRV &amp; more</li>
+      <li><div class="pf-check">✓</div> Data lives in your Notion — always yours</li>
+      <li><div class="pf-check">✓</div> Email support &amp; onboarding guide</li>
+      <li><div class="pf-check">✓</div> New metrics added as Oura releases them</li>
+    </ul>
+
+    <a href="#" class="btn-primary">Connect Notion &amp; Oura Ring</a>
+    <p class="pricing-fine">Connect your accounts in under 2 minutes &nbsp;·&nbsp; Cancel anytime</p>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <p class="section-label reveal">FAQ</p>
+  <h2 class="reveal">Common questions</h2>
+  <p class="section-sub reveal">Anything else? Reach out — we reply fast.</p>
+
+  <div class="faq-list">
+    <div class="faq-item reveal">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        Does OuraSync store my health data?
+        <span class="faq-arrow">▼</span>
+      </div>
+      <div class="faq-a">No. Your health data flows directly from Oura's API to your own Notion workspace. We act as a secure bridge — we never store, sell, or access your personal health records on our servers.</div>
+    </div>
+    <div class="faq-item reveal">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        Which Oura Ring generations are supported?
+        <span class="faq-arrow">▼</span>
+      </div>
+      <div class="faq-a">OuraSync supports Oura Ring Generation 2, Generation 3, and Oura Ring 4. Any ring with access to the Oura API is compatible.</div>
+    </div>
+    <div class="faq-item reveal">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        Can I import historical data?
+        <span class="faq-arrow">▼</span>
+      </div>
+      <div class="faq-a">Yes! On first connection, OuraSync will import up to 2 years of historical data from your Oura account so you can start analysing long-term trends immediately.</div>
+    </div>
+    <div class="faq-item reveal">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        How often does the sync happen?
+        <span class="faq-arrow">▼</span>
+      </div>
+      <div class="faq-a">Your Notion database is updated once daily, typically early in the morning. This ensures the previous night's sleep and activity data is ready when you wake up.</div>
+    </div>
+    <div class="faq-item reveal">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        What Notion plan do I need?
+        <span class="faq-arrow">▼</span>
+      </div>
+      <div class="faq-a">The free Notion plan works perfectly. OuraSync creates a database in your workspace and no paid Notion subscription is required.</div>
+    </div>
+    <div class="faq-item reveal">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        Can I cancel my subscription?
+        <span class="faq-arrow">▼</span>
+      </div>
+      <div class="faq-a">Absolutely. Cancel anytime from your account settings. Your Notion database and all its data remains yours forever — we never delete it.</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <h2 class="reveal">Ready to understand your health?</h2>
+  <p class="reveal">Join Oura users who track their health in Notion. Setup takes less than 2 minutes.</p>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center" class="reveal">
+    <a href="#pricing" class="btn-primary">Get Started — $49.99/yr</a>
+    <a href="#data" class="btn-ghost">See the data preview →</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2026 OuraSync &nbsp;·&nbsp; Built for Oura + Notion users</p>
+  <div class="footer-links">
+    <a href="#">Privacy Policy</a>
+    <a href="#">Terms of Service</a>
+    <a href="#">Contact</a>
+  </div>
+</footer>
+
+<script>
+  // ── Scroll reveal ──
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.reveal').forEach((el, i) => {
+    observer.observe(el);
+  });
+
+  // Stagger feature cards and faq items
+  document.querySelectorAll('.features-grid .feature-card, .faq-list .faq-item').forEach((el, i) => {
+    el.style.transitionDelay = `${(i % 3) * 0.09}s`;
+  });
+
+  // ── FAQ toggle ──
+  function toggleFaq(el) {
+    const item = el.parentElement;
+    const isOpen = item.classList.contains('open');
+    document.querySelectorAll('.faq-item.open').forEach(f => f.classList.remove('open'));
+    if (!isOpen) item.classList.add('open');
+  }
+
+  // ── Mouse parallax on logos ──
+  const oura = document.getElementById('ouraLogo');
+  const notion = document.getElementById('notionLogo');
+
+  window.addEventListener('mousemove', e => {
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    const dx = (e.clientX - cx) / cx;  // -1 to 1
+    const dy = (e.clientY - cy) / cy;
+
+    oura.style.transform = `translateY(-50%) translate(${dx * -10}px, ${dy * -7}px) rotate(${dx * 6}deg)`;
+    notion.style.transform = `translateY(-50%) translate(${dx * 10}px, ${dy * 7}px) rotate(${dx * -4}deg)`;
+  });
+
+  window.addEventListener('mouseleave', () => {
+    oura.style.transform = '';
+    notion.style.transform = '';
+  });
+
+  // ── Nav scroll style ──
+  const nav = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    nav.style.background = window.scrollY > 60
+      ? 'rgba(8,11,18,0.96)'
+      : 'rgba(8,11,18,0.7)';
+  });
+</script>
+</body>
+</html>
